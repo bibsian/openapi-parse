@@ -4,13 +4,13 @@ Will output multiple graphics including a .mmd file mermaid file. You can visual
 
 Use the commands below to run the modules:
 
-# Run with default fixtures
+#### Run with default fixtures
 uv run python visualize_graph.py
 
-# Custom fixtures directory
+#### Custom fixtures directory
 uv run python visualize_graph.py --fixtures-dir path/to/yamls
 
-# Custom output directory  
+#### Custom output directory  
 uv run python visualize_graph.py --output-dir outputs
 
 This repo was created with the help of bmad and opencode.
