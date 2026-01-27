@@ -1,0 +1,38 @@
+info:
+  title: SimpleService
+  version: 1.0.0
+  x-external-dependencies:
+    - resource: guests
+      command: SearchGuest
+    - resource: payments
+      command: ProcessPayment
+
+paths:
+  /api/reservations:
+    get:
+      operationId: getReservations
+      summary: Get all reservations
+      tags:
+        - reservations
+      x-portal-capability: Stay
+      x-portal-domain: Property
+    post:
+      operationId: createReservation
+      summary: Create a new reservation
+      tags:
+        - reservations
+      x-portal-capability: create
+  
+  /api/reservations/{id}:
+    put:
+      operationId: updateReservation
+      summary: Update existing reservation
+      tags:
+        - reservations
+      x-portal-capability: update
+    delete:
+      operationId: deleteReservation
+      summary: Delete reservation
+      tags:
+        - reservations
+      x-portal-capability: delete

@@ -1,0 +1,31 @@
+info:
+  title: PaymentService
+  x-portal-domain: payments
+  version: 2.1.0
+  x-external-dependencies:
+    - resource: guests
+      command: SearchGuest
+    - resource: fraud-detection
+      command: ValidateTransaction
+
+paths:
+  /api/payments:
+    post:
+      operationId: ProcessPayment
+      summary: Process payment transaction
+      tags:
+        - payments
+        - transactions
+      x-portal-capability: process
+      x-portal-domain: Payment
+      x-api-include: validation,receipts
+  
+  /api/payments/{id}/refund:
+    post:
+      operationId: RefundPayment
+      summary: Refund payment transaction
+      tags:
+        - payments
+        - refunds
+      x-portal-capability: refund
+      x-portal-domain: Payment

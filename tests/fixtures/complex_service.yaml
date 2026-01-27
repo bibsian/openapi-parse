@@ -1,0 +1,60 @@
+info:
+  title: GuestService
+  x-portal-domain: guest-management
+  version: 2.1.0
+  x-eventing:
+    - producer
+  x-api-settings:
+    auth-required: true
+    rate-limit: 1000/minute
+  x-external-dependencies:
+    - resource: notifications
+      command: SendEmail
+    - resource: audit
+      command: LogAction
+
+paths:
+  /api/guests:
+    get:
+      operationId: SearchGuest
+      summary: Search for guests
+      tags:
+        - guests
+        - search
+      x-portal-capability: search
+      x-portal-domain: Customer
+      x-api-include: pagination,filters
+    post:
+      operationId: CreateGuest
+      summary: Create new guest profile
+      tags:
+        - guests
+      x-portal-capability: create
+      x-api-include: validation
+  
+  /api/guests/{id}/profile:
+    get:
+      operationId: GetGuestProfile
+      summary: Get guest profile details
+      tags:
+        - guests
+        - profile
+      x-portal-capability: read
+      x-portal-domain: Guest
+    put:
+      operationId: UpdateGuestProfile
+      summary: Update guest profile
+      tags:
+        - guests
+        - profile
+      x-portal-capability: update
+  
+  /api/guests/{id}/history:
+    get:
+      operationId: GetGuestHistory
+      x-portal-domain: Customer History
+      summary: Get guest interaction history
+      tags:
+        - guests
+        - history
+      x-portal-capability: history
