@@ -6,6 +6,8 @@ info:
       command: SearchGuest
     - resource: payments
       command: ProcessPayment
+  x-eventing:
+    - producer
 
 paths:
   /api/reservations:
