@@ -6,6 +6,7 @@ import os
 import sys
 from pathlib import Path
 import argparse
+from typing import List
 
 # Add src to path for imports
 sys.path.insert(0, str(Path(__file__).parent / "src"))
@@ -28,7 +29,7 @@ def load_yaml_fixtures(fixtures_dir: Path) -> ServiceRegistry:
     
     print(f"Found {len(yaml_files)} YAML files:")
     
-    for yaml_file in yaml_files:
+    for yaml_file in yaml_files:                
         print(f"  - {yaml_file.name}")
         try:
             service_info = OpenAPIParser.parse_yaml_file(str(yaml_file))
@@ -58,7 +59,7 @@ def build_graph(registry: ServiceRegistry) -> ServiceInteractionGraph:
         return graph
     except Exception as e:
         print(f"✗ Error building graph: {e}")
-        return None
+        return ServiceInteractionGraph(registry)
 
 
 def display_service_details(registry: ServiceRegistry):
@@ -170,15 +171,15 @@ def create_text_visualization(graph: ServiceInteractionGraph):
                     print(f"  {service_name} → {provider} ({dep.command})")
 
 
-def create_mermaid_visualization(graph: ServiceInteractionGraph) -> str:
-    """Create Mermaid diagram code for service interactions."""
+def create_detailed_mermaid_visualization(graph: ServiceInteractionGraph) -> str:
+    """Create detailed Mermaid diagram code for service and method interactions."""
     print("\n" + "="*60)
-    print("MERMAID DIAGRAM")
+    print("DETAILED MERMAID DIAGRAM (Services + Methods)")
     print("="*60)
     
     mermaid_lines = [
         "graph TD",
-        "    %% Service Interaction Graph",
+        "    %% Detailed Service Interaction Graph",
         "    %% Nodes represent services and methods",
         "    %% Edges show contains relationships and command dependencies",
         ""
@@ -224,10 +225,120 @@ def create_mermaid_visualization(graph: ServiceInteractionGraph) -> str:
     print(mermaid_code)
     
     # Also save to file
-    output_file = Path("service_graph.mmd")
+    output_file = Path("service_graph_detailed.mmd")
     with open(output_file, 'w') as f:
         f.write(mermaid_code)
-    print(f"\n📝 Mermaid diagram saved to: {output_file}")
+    print(f"\n📝 Detailed Mermaid diagram saved to: {output_file}")
+    
+    return mermaid_code
+
+
+def create_simple_mermaid_visualization(graph: ServiceInteractionGraph) -> str:
+    """Create simple Mermaid diagram code for service-to-service interactions only."""
+    print("\n" + "="*60)
+    print("SIMPLE MERMAID DIAGRAM (Services Only)")
+    print("="*60)
+    
+    mermaid_lines = [
+        "graph TD",
+        "    %% Service-to-Service Dependency Graph",
+        "    %% Nodes represent services only",
+        "    %% Edges show dependency relationships between services",
+        ""
+    ]
+    
+    # Get all services
+    services = list(graph.registry.services.keys())
+    
+    # Add service nodes
+    for service in services:
+        mermaid_lines.append(f"    {service}[({service})]")
+    
+    # Build service-to-service dependency mapping
+    service_dependencies = {}
+    
+    for service_name, service_info in graph.registry.services.items():
+        dependencies = set()
+        for dep in service_info.external_dependencies:
+            providers = graph.registry.get_command_providers(dep.command)
+            dependencies.update(providers)
+        
+        if dependencies:
+            service_dependencies[service_name] = list(dependencies)
+    
+    # Add dependency edges
+    for service, deps in service_dependencies.items():
+        for dep_service in deps:
+            if dep_service != service:  # Don't self-reference
+                # Count how many dependencies this service has on the target
+                dep_count = sum(1 for dep in graph.registry.services[service].external_dependencies 
+                              if dep_service in graph.registry.get_command_providers(dep.command))
+                
+                if dep_count > 1:
+                    mermaid_lines.append(f"    {service} -.->|{dep_count} commands| {dep_service}")
+                else:
+                    mermaid_lines.append(f"    {service} --> {dep_service}")
+    
+    # Identify different types of services for styling
+    # Pure providers (only provide, don't depend)
+    pure_providers = []
+    # Pure consumers (only depend, don't provide)  
+    pure_consumers = []
+    # Mixed services (both provide and depend)
+    mixed_services = []
+    
+    for service in services:
+        is_provider = any(graph.get_services_dependent_on(method.operation_id) 
+                        for method in graph.registry.services[service].methods)
+        is_consumer = service in service_dependencies
+        
+        if is_provider and not is_consumer:
+            pure_providers.append(service)
+        elif is_consumer and not is_provider:
+            pure_consumers.append(service)
+        else:
+            mixed_services.append(service)
+    
+    # Add styling
+    mermaid_lines.extend([
+        "",
+        "    %% Styling",
+        "    classDef provider fill:#e8f5e8,stroke:#2e7d32,stroke-width:2px",
+        "    classDef consumer fill:#fff3e0,stroke:#f57c00,stroke-width:2px", 
+        "    classDef mixed fill:#f3e5f5,stroke:#7b1fa2,stroke-width:2px",
+        "",
+        "    %% Apply classes",
+    ])
+    
+    # Apply styling classes
+    for service in pure_providers:
+        mermaid_lines.append(f"    class {service} provider")
+    for service in pure_consumers:
+        mermaid_lines.append(f"    class {service} consumer")
+    for service in mixed_services:
+        mermaid_lines.append(f"    class {service} mixed")
+    
+    # Add legend
+    mermaid_lines.extend([
+        "",
+        "    %% Legend",
+        "    Provider[Pure Provider<br/>Only provides services]",
+        "    Consumer[Pure Consumer<br/>Only uses services]", 
+        "    Mixed[Mixed<br/>Both provides and uses]",
+        "",
+        "    class Provider provider",
+        "    class Consumer consumer",
+        "    class Mixed mixed",
+    ])
+    
+    mermaid_code = '\n'.join(mermaid_lines)
+    print(mermaid_code)
+    
+    # Also save to file
+    output_file = Path("service_graph_simple.mmd")
+    with open(output_file, 'w') as f:
+        f.write(mermaid_code)
+    print(f"\n📝 Simple Mermaid diagram saved to: {output_file}")
     
     return mermaid_code
 
@@ -292,6 +403,7 @@ def main():
         default="tests/fixtures",
         help="Directory containing YAML fixture files (default: tests/fixtures)"
     )
+
     parser.add_argument(
         "--output-dir",
         default="output", 
@@ -327,7 +439,8 @@ def main():
     
     # Create visualizations
     create_text_visualization(graph)
-    create_mermaid_visualization(graph)
+    create_detailed_mermaid_visualization(graph)
+    create_simple_mermaid_visualization(graph)
     create_simple_ascii_visualization(graph)
     
     print(f"\n" + "="*60)

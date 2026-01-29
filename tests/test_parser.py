@@ -17,6 +17,7 @@ class TestOpenAPIParser:
         
         assert isinstance(service, ServiceInfo)
         assert service.name == "SimpleService"
+        assert service.producer is True
         
         # Check external dependencies
         assert len(service.external_dependencies) == 2

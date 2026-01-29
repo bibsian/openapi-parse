@@ -7,6 +7,8 @@ info:
       command: SearchGuest
     - resource: fraud-detection
       command: ValidateTransaction
+  x-eventing:
+    - producer
 
 paths:
   /api/payments:

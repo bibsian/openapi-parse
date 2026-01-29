@@ -17,7 +17,7 @@ class OpenAPIParser:
         info_data = data.get('info', {})
         service_name = (
             info_data.get('title', Path(file_path).stem)
-            .replace(' ', '_')
+            .replace(' ', '_').replace(')', '').replace('(', '')
         )
         # Extract x-external-dependencies from info level
         x_extensions = {k: v for k, v in info_data.items() if k.startswith('x-')}
@@ -27,13 +27,15 @@ class OpenAPIParser:
         
         # Parse methods
         methods = OpenAPIParser._parse_methods(data.get('paths', {}))
-        
+
         return ServiceInfo(
             name=service_name,
             methods=methods,
             external_dependencies=external_deps,
             x_extensions=x_extensions,
-            source_file=file_path
+            source_file=file_path,
+            producer='producer' in x_extensions.get('x-eventing',[]),
+            consumer='consumer' in x_extensions.get('x-eventing',[])
         )
     
     @staticmethod

@@ -28,3 +28,5 @@ class ServiceInfo:
     external_dependencies: List[ExternalDependency] = field(default_factory=list)
     x_extensions: Dict[str, Any] = field(default_factory=dict)
     source_file: Optional[str] = None  # Track file origin
+    producer: bool = False
+    consumer: bool = False
