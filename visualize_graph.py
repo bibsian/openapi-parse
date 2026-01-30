@@ -281,55 +281,52 @@ def create_simple_mermaid_visualization(graph: ServiceInteractionGraph) -> str:
     
     # Identify different types of services for styling
     # Pure providers (only provide, don't depend)
-    pure_providers = []
+    producers = []
     # Pure consumers (only depend, don't provide)  
-    pure_consumers = []
+    consumers = []
     # Mixed services (both provide and depend)
-    mixed_services = []
-    
-    for service in services:
-        is_provider = any(graph.get_services_dependent_on(method.operation_id) 
-                        for method in graph.registry.services[service].methods)
-        is_consumer = service in service_dependencies
-        
-        if is_provider and not is_consumer:
-            pure_providers.append(service)
-        elif is_consumer and not is_provider:
-            pure_consumers.append(service)
-        else:
-            mixed_services.append(service)
+    producer_and_consumer = []
+
+
+    for service_name,service in graph.registry.services.items():
+        if service.producer and not service.consumer:
+            producers.append(service_name)
+        elif service.consumer and not service.producer:
+            consumers.append(service_name)
+        elif service.producer and service.consumer:
+            producer_and_consumer.append(service_name)
     
     # Add styling
     mermaid_lines.extend([
         "",
         "    %% Styling",
-        "    classDef provider fill:#e8f5e8,stroke:#2e7d32,stroke-width:2px",
-        "    classDef consumer fill:#fff3e0,stroke:#f57c00,stroke-width:2px", 
+        "    classDef producer fill:#e8f5e8,stroke:#2e7d32,stroke-width:2px",
+        "    classDef consumer fill:#fff3e0,stroke:#f57c00,stroke-width:2px",
         "    classDef mixed fill:#f3e5f5,stroke:#7b1fa2,stroke-width:2px",
         "",
         "    %% Apply classes",
     ])
     
     # Apply styling classes
-    for service in pure_providers:
-        mermaid_lines.append(f"    class {service} provider")
-    for service in pure_consumers:
+    for service in producers:
+        mermaid_lines.append(f"    class {service} producer")
+    for service in consumers:
         mermaid_lines.append(f"    class {service} consumer")
-    for service in mixed_services:
-        mermaid_lines.append(f"    class {service} mixed")
-    
+    for service in producer_and_consumer:
+        mermaid_lines.append(f"    class {service} mixed")    
     # Add legend
     mermaid_lines.extend([
         "",
         "    %% Legend",
-        "    Provider[Pure Provider<br/>Only provides services]",
-        "    Consumer[Pure Consumer<br/>Only uses services]", 
-        "    Mixed[Mixed<br/>Both provides and uses]",
+        "    Producer[Only producer]",
+        "    Consumer[Only consumer]", 
+        "    Mixed[Producer and consumer]",
         "",
-        "    class Provider provider",
+        "    class Producer producer",
         "    class Consumer consumer",
         "    class Mixed mixed",
     ])
+    
     
     mermaid_code = '\n'.join(mermaid_lines)
     print(mermaid_code)
